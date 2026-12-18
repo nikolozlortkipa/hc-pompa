@@ -8,7 +8,7 @@
             <app-icon name="refresh" [class.spinning]="isLoading" /> განახლება
         </button>
         @if (canViewDetails()) {
-            <button class="btn btn-primary" (click)="exportExcel()" [disabled]="isExporting || records().length === 0">
+            <button class="btn btn-primary" (click)="exportExcel()" [disabled]="isExporting || acceptedCount() === 0">
                 @if (isExporting) { <span class="spinner"></span> } @else { <app-icon name="download" /> }
                 Excel
             </button>

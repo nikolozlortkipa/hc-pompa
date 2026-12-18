@@ -31,12 +31,12 @@ namespace API.Controllers
         private const uint TotalTextStyle = 6;
         private const uint TotalDecimalStyle = 7;
         private const uint TotalIntegerStyle = 8;
+        private const string AcceptedStatus = "Accepted";
 
         private static readonly string[] ExportHeaders =
         [
             "#",
             "თარიღი",
-            "სტატუსი",
             "ოპერატორი",
             "კომპანია",
             "მისამართი",
@@ -221,7 +221,9 @@ namespace API.Controllers
                 return Unauthorized();
             }
 
-            var operations = (await service.GetAllAsync(userId, role, filter)).ToList();
+            var operations = (await service.GetAllAsync(userId, role, filter))
+                .Where(operation => operation.ReviewStatus == AcceptedStatus)
+                .ToList();
             var workbook = BuildPumpOperationsWorkbook(operations);
             var fileName = $"pump-operations-{DateTime.Now:yyyyMMdd-HHmm}.xlsx";
 
@@ -529,7 +531,6 @@ namespace API.Controllers
                 {
                     Cell(index + 1, IntegerStyle),
                     Cell(operation.Date.Date, DateStyle),
-                    Cell(operation.ReviewStatus, TextStyle),
                     Cell($"{operation.OperatorFirstName} {operation.OperatorLastName}".Trim(), TextStyle),
                     Cell(operation.CompanyName, TextStyle),
                     Cell(operation.AddressName, TextStyle),
@@ -555,7 +556,6 @@ namespace API.Controllers
                     Cell("", TextStyle),
                     Cell("", TextStyle),
                     Cell("", TextStyle),
-                    Cell("", TextStyle),
                     Cell(0, DecimalStyle),
                     Cell(0, IntegerStyle),
                     Cell(0, IntegerStyle),
@@ -574,7 +574,6 @@ namespace API.Controllers
                 Cell("", TotalTextStyle),
                 Cell("", TotalTextStyle),
                 Cell("", TotalTextStyle),
-                Cell("", TotalTextStyle),
                 Cell(totalConcrete, TotalDecimalStyle),
                 Cell(totalAdditionalStanding, TotalIntegerStyle),
                 Cell(totalDismantleAssemble, TotalIntegerStyle),
@@ -586,11 +585,11 @@ namespace API.Controllers
             return new XDocument(
                 new XDeclaration("1.0", "UTF-8", "yes"),
                 new XElement(ns + "worksheet",
-                    new XElement(ns + "dimension", new XAttribute("ref", $"A1:N{GetExportEndRow(operations)}")),
+                    new XElement(ns + "dimension", new XAttribute("ref", $"A1:M{GetExportEndRow(operations)}")),
                     CreateSheetViews(ns),
                     CreateColumns(ns),
                     new XElement(ns + "sheetData", rows),
-                    new XElement(ns + "autoFilter", new XAttribute("ref", $"A1:N{GetDataEndRow(operations)}")),
+                    new XElement(ns + "autoFilter", new XAttribute("ref", $"A1:M{GetDataEndRow(operations)}")),
                     new XElement(ns + "pageMargins",
                         new XAttribute("left", "0.7"),
                         new XAttribute("right", "0.7"),
@@ -628,7 +627,7 @@ namespace API.Controllers
 
         private static XElement CreateColumns(XNamespace ns)
         {
-            var widths = new[] { 6, 13, 15, 24, 26, 30, 16, 22, 14, 20, 18, 14, 12, 40 };
+            var widths = new[] { 6, 13, 24, 26, 30, 16, 22, 14, 20, 18, 14, 12, 40 };
 
             return new XElement(ns + "cols",
                 widths.Select((width, index) =>
