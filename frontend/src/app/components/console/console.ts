@@ -9,6 +9,7 @@ import { UiService } from '../../services/ui.service';
 import { ReviewInboxService } from '../../services/review-inbox.service';
 import { filter } from 'rxjs';
 import { takeUntilDestroyed } from '@angular/core/rxjs-interop';
+import { getValidToken } from '../../services/auth-token';
 
 /** How often the review inbox is re-fetched while the tab is visible. */
 const INBOX_POLL_MS = 30_000;
@@ -66,9 +67,11 @@ export class Console {
   });
 
   ngOnInit() {
-    const token = localStorage.getItem('token');
+    // Check expiry locally so an expired session logs out instantly, instead of
+    // waiting for a (possibly cold-starting) backend to answer with a 401.
+    const token = getValidToken();
     if (token == null) {
-      this.router.navigate(['/login']);
+      this.signOut();
       return;
     }
 
@@ -77,7 +80,11 @@ export class Console {
         this.loadReviewInbox();
         this.startInboxSync();
       },
-      error: () => this.signOut(),
+      error: (err) => {
+        // Only a rejected token means signed out; a timeout or offline backend
+        // is handled by the availability overlay and shouldn't log the user out.
+        if (err?.status === 401 || err?.status === 403) this.signOut();
+      },
     });
   }
 
@@ -107,7 +114,7 @@ export class Console {
   }
 
   private syncInbox() {
-    if (!localStorage.getItem('token')) return;
+    if (!getValidToken()) return;
     this.reviewInbox.refresh().subscribe({ error: () => {} });
   }
 

@@ -9,6 +9,7 @@ import { finalize } from 'rxjs';
 import { Capacitor } from '@capacitor/core';
 import { SmsAutofillService } from '../../services/sms-autofill.service';
 import { Icon } from '../icon/icon';
+import { getValidToken } from '../../services/auth-token';
 
 @Component({
   standalone: true,
@@ -33,8 +34,7 @@ export class Login {
   ) { }
 
   ngOnInit() {
-    const token = localStorage.getItem('token')
-    if (token != null)
+    if (getValidToken() != null)
       this.router.navigate(['/console'])
   }
 
