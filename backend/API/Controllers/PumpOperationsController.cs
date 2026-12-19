@@ -47,6 +47,7 @@ namespace API.Controllers
             "დაშლა/აწყობა",
             "მოცდენა",
             "დღიური",
+            "ფასი (₾)",
             "შენიშვნა"
         ];
 
@@ -74,7 +75,7 @@ namespace API.Controllers
 
             await reviewEmails.SendAsync(result, await service.GetReviewRequestsForOperationAsync(result.Id));
 
-            return Ok(result);
+            return Ok(Service.Services.PumpOperationService.HidePriceUnlessAllowed(result, CurrentRole()));
         }
 
         /// <summary>Edits the caller's own operation while it is still pending. Checkers get fresh review links.</summary>
@@ -109,8 +110,10 @@ namespace API.Controllers
             await reviewEmails.SendAsync(result.Operation, result.KeptReviewRequests, ReviewEmailKind.Updated, warnIfNoChecker: false);
             await reviewEmails.SendAsync(result.Operation, result.AddedReviewRequests, ReviewEmailKind.Created, warnIfNoChecker: false);
 
-            return Ok(result.Operation);
+            return Ok(Service.Services.PumpOperationService.HidePriceUnlessAllowed(result.Operation, CurrentRole()));
         }
+
+        private string CurrentRole() => User.FindFirstValue(ClaimTypes.Role) ?? "User";
 
         /// <summary>Deletes the caller's own operation while it is still pending.</summary>
         [Authorize(Roles = "Admin,User")]
@@ -518,6 +521,7 @@ namespace API.Controllers
             var totalDismantleAssemble = operations.Sum(x => x.DismantleAssemble);
             var totalIdleCount = operations.Count(x => x.IsIdle);
             var totalDailyCount = operations.Count(x => x.IsDaily);
+            var totalPrice = operations.Sum(x => x.Price ?? 0m);
 
             var rows = new List<XElement>();
             var row = 1;
@@ -541,6 +545,7 @@ namespace API.Controllers
                     Cell(operation.DismantleAssemble, IntegerStyle),
                     Cell(operation.IsIdle ? "კი" : "არა", TextStyle),
                     Cell(operation.IsDaily ? "კი" : "არა", TextStyle),
+                    operation.Price.HasValue ? Cell(operation.Price.Value, DecimalStyle) : Cell("—", TextStyle),
                     Cell(operation.Note ?? "", TextStyle)
                 }, 24));
             }
@@ -561,6 +566,7 @@ namespace API.Controllers
                     Cell(0, IntegerStyle),
                     Cell("არა", TextStyle),
                     Cell("არა", TextStyle),
+                    Cell(0m, DecimalStyle),
                     Cell("", TextStyle)
                 }, 24));
             }
@@ -579,17 +585,18 @@ namespace API.Controllers
                 Cell(totalDismantleAssemble, TotalIntegerStyle),
                 Cell(totalIdleCount, TotalIntegerStyle),
                 Cell(totalDailyCount, TotalIntegerStyle),
+                Cell(totalPrice, TotalDecimalStyle),
                 Cell("", TotalTextStyle)
             }, 26));
 
             return new XDocument(
                 new XDeclaration("1.0", "UTF-8", "yes"),
                 new XElement(ns + "worksheet",
-                    new XElement(ns + "dimension", new XAttribute("ref", $"A1:M{GetExportEndRow(operations)}")),
+                    new XElement(ns + "dimension", new XAttribute("ref", $"A1:N{GetExportEndRow(operations)}")),
                     CreateSheetViews(ns),
                     CreateColumns(ns),
                     new XElement(ns + "sheetData", rows),
-                    new XElement(ns + "autoFilter", new XAttribute("ref", $"A1:M{GetDataEndRow(operations)}")),
+                    new XElement(ns + "autoFilter", new XAttribute("ref", $"A1:N{GetDataEndRow(operations)}")),
                     new XElement(ns + "pageMargins",
                         new XAttribute("left", "0.7"),
                         new XAttribute("right", "0.7"),
@@ -627,7 +634,7 @@ namespace API.Controllers
 
         private static XElement CreateColumns(XNamespace ns)
         {
-            var widths = new[] { 6, 13, 24, 26, 30, 16, 22, 14, 20, 18, 14, 12, 40 };
+            var widths = new[] { 6, 13, 24, 26, 30, 16, 22, 14, 20, 18, 14, 12, 14, 40 };
 
             return new XElement(ns + "cols",
                 widths.Select((width, index) =>

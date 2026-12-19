@@ -57,7 +57,8 @@ namespace Dal.Repositories
                     .SetProperty(p => p.PlateNumber, values.PlateNumber)
                     .SetProperty(p => p.PumpType, values.PumpType)
                     .SetProperty(p => p.DistanceRange, values.DistanceRange)
-                    .SetProperty(p => p.Note, values.Note));
+                    .SetProperty(p => p.Note, values.Note)
+                    .SetProperty(p => p.Price, values.Price));
 
             if (updated == 0)
             {

@@ -52,6 +52,9 @@
                     <div class="inset-row"><span>სახ. ნომერი</span><strong class="mono">{{ r.plateNumber }}</strong></div>
                     <div class="inset-row"><span>მანძილი</span><strong>{{ distanceRange() }}</strong></div>
                     <div class="inset-row"><span>დღიური</span><strong>{{ r.isDaily ? 'კი' : 'არა' }}</strong></div>
+                    @if (showOperatorDetails()) {
+                        <div class="inset-row"><span>ფასი</span><strong>{{ r.price != null ? (r.price | number:'1.2-2') + ' ₾' : 'არ არის მითითებული' }}</strong></div>
+                    }
                 </div>
             </section>
 

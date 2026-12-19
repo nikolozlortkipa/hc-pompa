@@ -8,6 +8,7 @@ import { History } from './components/console/history/history';
 import { Users } from './components/console/users/users';
 import { Companies } from './components/console/companies/companies';
 import { Plates } from './components/console/plates/plates';
+import { Prices } from './components/console/prices/prices';
 import { Reviews } from './components/console/reviews/reviews';
 import { Review } from './components/review/review';
 import { NotFound } from './components/not-found/not-found';
@@ -71,6 +72,10 @@ export const routes: Routes = [
             {
                 path: 'plates',
                 component: Plates
+            },
+            {
+                path: 'prices',
+                component: Prices
             }
         ]
     },

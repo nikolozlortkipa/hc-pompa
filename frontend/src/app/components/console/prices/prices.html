@@ -1,0 +1,85 @@
+<div class="section-header">
+    <div>
+        <h1 class="section-title">ფასები</h1>
+        <p class="section-subtitle">ორი ტარიფი — სტაციონარული და არასტაციონარული პომპებისთვის (პომპის „სტაციონარი“ პარამეტრის მიხედვით). რეპორტის ფასი = რაოდენობა × ტარიფი. ცვლილება ეხება მოლოდინში მყოფ და ჯერ ფასის გარეშე რეპორტებს — დადასტურებული რეპორტები ინარჩუნებენ ფასს.</p>
+    </div>
+</div>
+
+<section class="card list-card prices-card">
+    @for (k of kinds(); track k.isStationary) {
+        @let draft = drafts[key(k)];
+        <form class="list-row price-row" (ngSubmit)="save(k)" novalidate>
+            <span class="plate-icon" [class.stationary]="k.isStationary"><app-icon name="truck" [size]="16" /></span>
+            <div class="row-main">
+                <strong class="type-name">{{ title(k) }}</strong>
+                @if (errors()[key(k)]; as error) {
+                    <small class="row-error">{{ error }}</small>
+                } @else {
+                    <small class="mono" [title]="k.plates.join(', ')">
+                        {{ k.plates.length }} პომპა@if (k.plates.length) { · {{ k.plates.join(', ') }} }
+                    </small>
+                    @if (!hasAnyPrice(k)) {
+                        <small class="row-hint">ფასი არ არის მითითებული</small>
+                    }
+                }
+            </div>
+
+            <div class="price-fields">
+                @if (k.isStationary) {
+                    <label class="price-field">
+                        <span>დაშლა-აწყობა</span>
+                        <span class="price-input">
+                            <input type="text" inputmode="decimal" autocomplete="off" placeholder="—"
+                                name="dismantle" [(ngModel)]="draft.dismantleAssemblePrice"
+                                (ngModelChange)="onInput(k)" [class.field-error]="errors()[key(k)]">
+                            <i>₾</i>
+                        </span>
+                    </label>
+                } @else {
+                    <span class="price-field price-field--empty" aria-hidden="true"></span>
+                }
+                <label class="price-field">
+                    <span>გადადგომა</span>
+                    <span class="price-input">
+                        <input type="text" inputmode="decimal" autocomplete="off" placeholder="—"
+                            name="standing" [(ngModel)]="draft.additionalStandingPrice"
+                            (ngModelChange)="onInput(k)" [class.field-error]="errors()[key(k)]">
+                        <i>₾</i>
+                    </span>
+                </label>
+                <label class="price-field">
+                    <span>მოცდენა</span>
+                    <span class="price-input">
+                        <input type="text" inputmode="decimal" autocomplete="off" placeholder="—"
+                            name="idle" [(ngModel)]="draft.idlePrice"
+                            (ngModelChange)="onInput(k)" [class.field-error]="errors()[key(k)]">
+                        <i>₾</i>
+                    </span>
+                </label>
+            </div>
+
+            <div class="price-actions">
+                @if (isDirty(k)) {
+                    <button type="button" class="icon-btn" title="გაუქმება" aria-label="ცვლილების გაუქმება"
+                        (click)="reset(k)" [disabled]="saving() === k.isStationary">
+                        <app-icon name="xmark" [size]="14" [stroke]="2.2" />
+                    </button>
+                }
+                <button type="submit" class="btn btn-primary btn-sm" [disabled]="!isDirty(k) || saving() != null">
+                    @if (saving() === k.isStationary) { <span class="spinner"></span> }
+                    შენახვა
+                </button>
+            </div>
+        </form>
+    } @empty {
+        @if (isLoading() && !hasLoaded()) {
+            <div class="loading-row"><span class="spinner"></span> იტვირთება...</div>
+        } @else {
+            <div class="empty-state">
+                <span class="empty-icon"><app-icon name="tag" [size]="24" /></span>
+                <strong>ფასები ვერ ჩაიტვირთა</strong>
+                <button class="btn btn-secondary btn-sm" (click)="load()"><app-icon name="refresh" [size]="13" /> თავიდან ცდა</button>
+            </div>
+        }
+    }
+</section>

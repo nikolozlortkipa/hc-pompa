@@ -123,6 +123,7 @@ namespace API
             builder.Services.AddScoped<ICompanyAddressRepository, CompanyAddressRepository>();
             builder.Services.AddScoped<IPumpOperationRepository, PumpOperationRepository>();
             builder.Services.AddScoped<IPlateRepository, PlateRepository>();
+            builder.Services.AddScoped<IPumpTypePriceRepository, PumpTypePriceRepository>();
             builder.Services.AddScoped<IPumpOperationReviewRequestRepository, PumpOperationReviewRequestRepository>();
 
             // Add services to the container
@@ -132,6 +133,7 @@ namespace API
             builder.Services.AddScoped<ICompanyService, CompanyService>();
             builder.Services.AddScoped<IPumpOperationService, PumpOperationService>();
             builder.Services.AddScoped<IPlateService, PlateService>();
+            builder.Services.AddScoped<IPumpTypePriceService, PumpTypePriceService>();
             builder.Services.AddHttpContextAccessor();
             builder.Services.AddScoped<API.Services.ReviewEmailNotifier>();
 

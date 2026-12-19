@@ -17,6 +17,8 @@ export interface PumpOperationModel {
     pumpType: string
     distanceRange?: '<100მ' | '> 100მ' | null
     note?: string | null
+    /** GEL, from the plate's rates. Only sent to Admin and Accountant; null when the plate has no rates. */
+    price?: number | null
     reviewStatus?: 'Pending' | 'Accepted' | 'Rejected' | string
     reviewedAt?: Date | null
     reviewedByCheckerGmail?: string | null

@@ -67,7 +67,8 @@ export class History implements OnInit {
       concreteVolume: 0,
       additionalStanding: 0,
       dismantleAssemble: 0,
-      idleCount: 0
+      idleCount: 0,
+      price: 0
     };
 
     for (const record of this.records()) {
@@ -75,6 +76,7 @@ export class History implements OnInit {
       result.additionalStanding += this.toNumber(record.additionalStanding);
       result.dismantleAssemble += this.toNumber(record.dismantleAssemble);
       if (record.isIdle) result.idleCount++;
+      result.price += this.toNumber(record.price);
     }
 
     return result;

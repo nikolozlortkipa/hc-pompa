@@ -43,6 +43,8 @@ namespace Data.Configurations
                 .HasMaxLength(10);
             builder.Property(p => p.Note)
                 .HasMaxLength(500);
+            builder.Property(p => p.Price)
+                .HasPrecision(12, 2);
             builder.Property(p => p.ReviewStatus)
                 .IsRequired()
                 .HasMaxLength(20);

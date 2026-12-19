@@ -50,7 +50,8 @@ namespace Service.Mapping
                 .ForMember(dest => dest.CompanyName, opt => opt.MapFrom(src => src.Company.Name))
                 .ForMember(dest => dest.AddressName, opt => opt.MapFrom(src => src.Address.Name));
             CreateMap<PumpOperationDto, PumpOperation>();
-            CreateMap<CreatePumpOperationDto, PumpOperation>();
+            CreateMap<CreatePumpOperationDto, PumpOperation>()
+                .ForMember(dest => dest.Price, opt => opt.Ignore());
         }
     }
 }

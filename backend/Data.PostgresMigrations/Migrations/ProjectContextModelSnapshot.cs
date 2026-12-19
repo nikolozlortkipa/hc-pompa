@@ -263,6 +263,10 @@ namespace Data.PostgresMigrations.Migrations
                         .HasMaxLength(20)
                         .HasColumnType("character varying(20)");
 
+                    b.Property<decimal?>("Price")
+                        .HasPrecision(12, 2)
+                        .HasColumnType("numeric(12,2)");
+
                     b.Property<string>("PumpType")
                         .IsRequired()
                         .HasMaxLength(20)
@@ -335,6 +339,54 @@ namespace Data.PostgresMigrations.Migrations
                         .IsUnique();
 
                     b.ToTable("PumpOperationReviewRequests", (string)null);
+                });
+
+            modelBuilder.Entity("Data.Entities.PumpTypePrice", b =>
+                {
+                    b.Property<int>("Id")
+                        .ValueGeneratedOnAdd()
+                        .HasColumnType("integer");
+
+                    NpgsqlPropertyBuilderExtensions.UseIdentityByDefaultColumn(b.Property<int>("Id"));
+
+                    b.Property<decimal?>("AdditionalStandingPrice")
+                        .HasPrecision(12, 2)
+                        .HasColumnType("numeric(12,2)");
+
+                    b.Property<decimal?>("DismantleAssemblePrice")
+                        .HasPrecision(12, 2)
+                        .HasColumnType("numeric(12,2)");
+
+                    b.Property<decimal?>("IdlePrice")
+                        .HasPrecision(12, 2)
+                        .HasColumnType("numeric(12,2)");
+
+                    b.Property<bool>("IsStationary")
+                        .HasColumnType("boolean");
+
+                    b.HasKey("Id");
+
+                    b.HasIndex("IsStationary")
+                        .IsUnique();
+
+                    b.ToTable("PumpTypePrices", (string)null);
+
+                    b.HasData(
+                        new
+                        {
+                            Id = 1,
+                            AdditionalStandingPrice = 29.80m,
+                            DismantleAssemblePrice = 81.68m,
+                            IdlePrice = 81.68m,
+                            IsStationary = true
+                        },
+                        new
+                        {
+                            Id = 2,
+                            AdditionalStandingPrice = 55m,
+                            IdlePrice = 110m,
+                            IsStationary = false
+                        });
                 });
 
             modelBuilder.Entity("Data.Entities.SmsCode", b =>

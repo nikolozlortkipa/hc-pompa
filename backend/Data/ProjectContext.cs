@@ -20,6 +20,7 @@ namespace Data
         public DbSet<Plate> Plates { get; set; }
         public DbSet<PlateChecker> PlateCheckers { get; set; }
         public DbSet<PumpOperationReviewRequest> PumpOperationReviewRequests { get; set; }
+        public DbSet<PumpTypePrice> PumpTypePrices { get; set; }
 
         public ProjectContext()
         {
@@ -36,6 +37,7 @@ namespace Data
 
             // add configurations
             modelBuilder.ApplyConfiguration(new UserConfiguration());
+            modelBuilder.ApplyConfiguration(new PumpTypePriceConfiguration());
             modelBuilder.ApplyConfiguration(new SmsCodeConfiguration());
             modelBuilder.ApplyConfiguration(new CompanyConfiguration());
             modelBuilder.ApplyConfiguration(new AddressConfiguration());

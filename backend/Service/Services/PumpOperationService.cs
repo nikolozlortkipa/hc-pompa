@@ -18,6 +18,7 @@ namespace Service.Services
         IPumpOperationRepository repository,
         IPlateRepository plateRepository,
         IPumpOperationReviewRequestRepository reviewRequestRepository,
+        IPumpTypePriceRepository pumpTypePriceRepository,
         IMapper mapper) : IPumpOperationService
     {
         private const string PendingStatus = "Pending";
@@ -33,6 +34,7 @@ namespace Service.Services
             var entity = mapper.Map<PumpOperation>(dto);
             entity.OperatorId = operatorId;
             ApplyPlateRules(entity, dto, plate);
+            entity.Price = (await pumpTypePriceRepository.GetAsync(plate.IsStationary))?.PriceFor(entity);
             entity.ReviewStatus = PendingStatus;
 
             await repository.AddAsync(entity);
@@ -57,6 +59,7 @@ namespace Service.Services
 
             var values = mapper.Map<PumpOperation>(dto);
             ApplyPlateRules(values, dto, plate);
+            values.Price = (await pumpTypePriceRepository.GetAsync(plate.IsStationary))?.PriceFor(values);
 
             var updated = await repository.TryUpdatePendingAsync(id, operatorId, values, BuildReviewRequests(checkers));
             if (updated == null)
@@ -149,6 +152,15 @@ namespace Service.Services
             }
         }
 
+        private static bool CanSeePrices(string role) => role == "Admin" || role == "Accountant";
+
+        /// <summary>Operators do not see prices.</summary>
+        public static PumpOperationDto HidePriceUnlessAllowed(PumpOperationDto dto, string role)
+        {
+            if (!CanSeePrices(role)) dto.Price = null;
+            return dto;
+        }
+
         private static List<PumpOperationReviewRequest> BuildReviewRequests(IEnumerable<User> checkers)
         {
             return checkers.Select(checker => new PumpOperationReviewRequest
@@ -200,7 +212,9 @@ namespace Service.Services
                 .OrderByDescending(x => x.Date)
                 .ThenByDescending(x => x.Id);
 
-            return mapper.Map<IEnumerable<PumpOperationDto>>(entities);
+            return mapper.Map<IEnumerable<PumpOperationDto>>(entities)
+                .Select(dto => HidePriceUnlessAllowed(dto, role))
+                .ToList();
         }
 
         public async Task<PumpOperationDto?> GetByIdAsync(int id, int userId, string role)
@@ -214,7 +228,7 @@ namespace Service.Services
                 return null;
             }
 
-            return mapper.Map<PumpOperationDto>(entity);
+            return HidePriceUnlessAllowed(mapper.Map<PumpOperationDto>(entity), role);
         }
 
         public async Task<IEnumerable<PumpOperationReviewRequestLinkDto>> GetReviewRequestsForOperationAsync(int pumpOperationId)

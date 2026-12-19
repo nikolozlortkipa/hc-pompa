@@ -31,6 +31,7 @@ const NAV: NavItem[] = [
   { path: 'users', label: 'მომხმარებლები', short: 'მომხმ.', icon: 'people', roles: ['Admin'] },
   { path: 'companies', label: 'კომპანიები', short: 'კომპანიები', icon: 'building', roles: ['Admin'] },
   { path: 'plates', label: 'პომპები', short: 'პომპები', icon: 'truck', roles: ['Admin'] },
+  { path: 'prices', label: 'ფასები', short: 'ფასები', icon: 'tag', roles: ['Admin'] },
 ];
 
 @Component({

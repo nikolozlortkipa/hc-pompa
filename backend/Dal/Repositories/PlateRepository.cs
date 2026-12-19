@@ -36,7 +36,7 @@ namespace Dal.Repositories
                 .FirstOrDefaultAsync(x => x.Id == id);
         }
 
-        public async Task<PlatePropagationResult> UpdateAndPropagateAsync(Plate plate, string previousNumber, string previousType)
+        public async Task<PlatePropagationResult> UpdateAndPropagateAsync(Plate plate, string previousNumber, string previousType, bool previousIsStationary)
         {
             var result = new PlatePropagationResult();
             await using var transaction = await _context.Database.BeginTransactionAsync();
@@ -60,6 +60,15 @@ namespace Dal.Repositories
                 result.RetypedReports = await _context.PumpOperations
                     .Where(p => p.PlateNumber.ToUpper() == numberUpper && p.ReviewStatus == PendingStatus)
                     .ExecuteUpdateAsync(s => s.SetProperty(p => p.PumpType, plate.Type));
+            }
+
+            // Rates are per stationary / non-stationary, so pending reports take the other side's rates.
+            if (previousIsStationary != plate.IsStationary)
+            {
+                var rates = await _context.PumpTypePrices.AsNoTracking().FirstOrDefaultAsync(x => x.IsStationary == plate.IsStationary);
+                await PumpOperationPricing.RepriceAsync(
+                    _context.PumpOperations.Where(p => p.PlateNumber.ToUpper() == numberUpper && p.ReviewStatus == PendingStatus),
+                    rates);
             }
 
             await SyncPendingReviewRequestsAsync(plate, numberUpper, result);

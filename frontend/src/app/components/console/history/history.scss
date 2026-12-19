@@ -274,6 +274,11 @@
   border-top: 1px solid var(--separator);
 }
 
+.record-price {
+  color: var(--text);
+  font-size: 15px;
+}
+
 .record-volume {
   color: var(--primary-strong);
   font-size: 18px;

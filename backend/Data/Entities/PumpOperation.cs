@@ -35,6 +35,8 @@ namespace Data.Entities
         public string PumpType { get; set; } = string.Empty;
         public string? DistanceRange { get; set; }
         public string? Note { get; set; }
+        /// <summary>Price from the stationary / non-stationary rates (<see cref="PumpTypePrice"/>); null while none are set.</summary>
+        public decimal? Price { get; set; }
         [Required]
         public string ReviewStatus { get; set; } = "Pending";
         public DateTime? ReviewedAt { get; set; }

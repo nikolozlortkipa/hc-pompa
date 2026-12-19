@@ -21,6 +21,12 @@
         <span class="stat-label"><app-icon name="cube" [size]="13" /> ბეტონი</span>
         <strong>{{ totals().concreteVolume | number:'1.0-2' }}<small> მ³</small></strong>
     </div>
+    @if (canViewDetails()) {
+        <div class="stat">
+            <span class="stat-label"><app-icon name="tag" [size]="13" /> ფასი</span>
+            <strong>{{ totals().price | number:'1.2-2' }}<small> ₾</small></strong>
+        </div>
+    }
     <div class="stat">
         <span class="stat-label">ჩანაწერები</span>
         <strong>{{ records().length }}</strong>
@@ -126,6 +132,7 @@
                     <th class="num">დაშლა/აწყ.</th>
                     <th>მოცდენა</th>
                     <th>დღიური</th>
+                    @if (canViewDetails()) { <th class="num">ფასი</th> }
                     <th class="note-indicator-cell" title="შენიშვნა"><app-icon name="note" [size]="14" /></th>
                 </tr>
             </thead>
@@ -151,6 +158,12 @@
                         <td>
                             @if (r.isDaily) { <span class="badge badge-blue">კი</span> } @else { <span class="muted">არა</span> }
                         </td>
+                        @if (canViewDetails()) {
+                            <td class="num">
+                                @if (r.price != null) { <strong>{{ r.price | number:'1.2-2' }}</strong> <span class="muted">₾</span> }
+                                @else { <span class="muted" title="პომპას ფასი არ აქვს მითითებული">—</span> }
+                            </td>
+                        }
                         <td class="note-indicator-cell">
                             @if (hasNote(r)) {
                                 <span class="note-flag" title="აქვს შენიშვნა" aria-label="აქვს შენიშვნა"><app-icon name="note" [size]="13" /></span>
@@ -162,14 +175,14 @@
                 @if (isLoading && records().length === 0) {
                     @for (row of [1, 2, 3, 4, 5]; track row) {
                         <tr class="skeleton-row">
-                            <td [attr.colspan]="canViewDetails() ? 14 : 11"><span class="skeleton"></span></td>
+                            <td [attr.colspan]="canViewDetails() ? 15 : 11"><span class="skeleton"></span></td>
                         </tr>
                     }
                 }
 
                 @if (records().length === 0 && !isLoading && hasLoaded) {
                     <tr>
-                        <td [attr.colspan]="canViewDetails() ? 14 : 11" class="empty-cell">
+                        <td [attr.colspan]="canViewDetails() ? 15 : 11" class="empty-cell">
                             <div class="empty-state">
                                 <span class="empty-icon"><app-icon name="inbox" [size]="24" /></span>
                                 <strong>ჩანაწერები არ მოიძებნა</strong>
@@ -211,7 +224,9 @@
                 @if (canViewDetails()) { <span>{{ r.operatorFirstName }} {{ r.operatorLastName }}</span> }
             </div>
             <div class="record-bottom">
-                <span class="record-volume">{{ r.concreteVolume }} <small>მ³</small></span>
+                <span class="record-volume">{{ r.concreteVolume }} <small>მ³</small>
+                    @if (canViewDetails() && r.price != null) { <span class="record-price">· {{ r.price | number:'1.2-2' }} <small>₾</small></span> }
+                </span>
                 <span class="record-tags">
                     @if (r.isIdle) { <span class="badge badge-yellow">მოცდენა</span> }
                     @if (r.isDaily) { <span class="badge badge-blue">დღიური</span> }

@@ -74,6 +74,7 @@ namespace Service.Services
 
             var previousNumber = entity.Number;
             var previousType = entity.Type;
+            var previousIsStationary = entity.IsStationary;
 
             _mapper.Map(dto, entity);
             var requestedUserIds = dto.CheckerUserIds.ToHashSet();
@@ -101,7 +102,7 @@ namespace Service.Services
                 });
             }
 
-            var propagation = await _plateRepository.UpdateAndPropagateAsync(entity, previousNumber, previousType);
+            var propagation = await _plateRepository.UpdateAndPropagateAsync(entity, previousNumber, previousType, previousIsStationary);
 
             return new PlateUpdateResultDTO
             {

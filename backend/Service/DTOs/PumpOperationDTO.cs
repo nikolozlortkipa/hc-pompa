@@ -24,6 +24,8 @@ namespace Service.DTOs
         public string PumpType { get; set; } = null!;
         public string? DistanceRange { get; set; }
         public string? Note { get; set; }
+        /// <summary>Price from the stationary / non-stationary rates. Only sent to Admin and Accountant.</summary>
+        public decimal? Price { get; set; }
         public string ReviewStatus { get; set; } = null!;
         public DateTime? ReviewedAt { get; set; }
         public string? ReviewedByCheckerGmail { get; set; }
