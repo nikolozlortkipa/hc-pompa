@@ -53,6 +53,12 @@ namespace API.Controllers
 
         private readonly record struct ExcelCell(object? Value, uint StyleIndex);
 
+        /// <summary>
+        /// A formula cell. No cached result is written, so spreadsheets always compute it
+        /// (LibreOffice otherwise keeps a stale cached number).
+        /// </summary>
+        private sealed record ExcelFormula(string Formula);
+
         [Authorize(Roles = "Admin,User")]
         [HttpPost]
         public async Task<ActionResult<PumpOperationDto>> Create(CreatePumpOperationDto dto)
@@ -319,7 +325,9 @@ namespace API.Controllers
                         new XElement(ns + "sheet",
                             new XAttribute("name", "Pump Operations"),
                             new XAttribute("sheetId", "1"),
-                            new XAttribute(relationships + "id", "rId1")))));
+                            new XAttribute(relationships + "id", "rId1"))),
+                    // Totals are formulas; recalculate them when the file opens.
+                    new XElement(ns + "calcPr", new XAttribute("fullCalcOnLoad", "1"))));
         }
 
         private static XDocument CreateWorkbookRelationshipsXml()
@@ -571,21 +579,36 @@ namespace API.Controllers
                 }, 24));
             }
 
+            // A blank row keeps the totals out of the auto-filter range (Excel and LibreOffice grow the
+            // filter over adjacent rows). SUBTOTAL only counts rows left visible by the filter.
+            row++;
+            var first = 2;
+            var last = GetDataEndRow(operations);
+            ExcelCell Total(string column, object whenEmpty, uint style) => operations.Count == 0
+                ? Cell(whenEmpty, style)
+                : Cell(new ExcelFormula($"SUBTOTAL(109,{column}{first}:{column}{last})"), style);
+            ExcelCell CountYes(string column, int whenEmpty, uint style) => operations.Count == 0
+                ? Cell(whenEmpty, style)
+                : Cell(new ExcelFormula(
+                    $"SUMPRODUCT(SUBTOTAL(103,OFFSET({column}{first},ROW({column}{first}:{column}{last})-ROW({column}{first}),0))*({column}{first}:{column}{last}=\"კი\"))"), style);
+
             rows.Add(CreateRow(ns, row, new[]
             {
-                Cell($"სულ ჩანაწერები: {operations.Count}", TotalTextStyle),
+                operations.Count == 0
+                    ? Cell("სულ ჩანაწერები: 0", TotalTextStyle)
+                    : Cell(new ExcelFormula($"\"სულ ჩანაწერები: \"&SUBTOTAL(103,B{first}:B{last})"), TotalTextStyle),
                 Cell("", TotalTextStyle),
                 Cell("", TotalTextStyle),
                 Cell("", TotalTextStyle),
                 Cell("", TotalTextStyle),
                 Cell("", TotalTextStyle),
                 Cell("", TotalTextStyle),
-                Cell(totalConcrete, TotalDecimalStyle),
-                Cell(totalAdditionalStanding, TotalIntegerStyle),
-                Cell(totalDismantleAssemble, TotalIntegerStyle),
-                Cell(totalIdleCount, TotalIntegerStyle),
-                Cell(totalDailyCount, TotalIntegerStyle),
-                Cell(totalPrice, TotalDecimalStyle),
+                Total("H", totalConcrete, TotalDecimalStyle),
+                Total("I", totalAdditionalStanding, TotalIntegerStyle),
+                Total("J", totalDismantleAssemble, TotalIntegerStyle),
+                CountYes("K", totalIdleCount, TotalIntegerStyle),
+                CountYes("L", totalDailyCount, TotalIntegerStyle),
+                Total("M", totalPrice, TotalDecimalStyle),
                 Cell("", TotalTextStyle)
             }, 26));
 
@@ -629,7 +652,8 @@ namespace API.Controllers
 
         private static int GetExportEndRow(IReadOnlyList<PumpOperationDto> operations)
         {
-            return GetDataEndRow(operations) + 1;
+            // Data, one blank row, then the totals row.
+            return GetDataEndRow(operations) + 2;
         }
 
         private static XElement CreateColumns(XNamespace ns)
@@ -687,6 +711,11 @@ namespace API.Controllers
             var reference = $"{GetColumnName(columnIndex)}{rowIndex}";
             var value = cell.Value;
 
+            if (value is ExcelFormula formula)
+            {
+                return CreateFormulaCell(ns, reference, formula, cell.StyleIndex);
+            }
+
             return value switch
             {
                 DateTime dateValue => CreateNumberCell(ns, reference, dateValue.ToOADate().ToString(CultureInfo.InvariantCulture), cell.StyleIndex),
@@ -697,6 +726,13 @@ namespace API.Controllers
                 float floatValue => CreateNumberCell(ns, reference, floatValue.ToString(CultureInfo.InvariantCulture), cell.StyleIndex),
                 _ => CreateTextCell(ns, reference, value?.ToString() ?? string.Empty, cell.StyleIndex)
             };
+        }
+
+        private static XElement CreateFormulaCell(XNamespace ns, string reference, ExcelFormula formula, uint styleIndex)
+        {
+            return new XElement(ns + "c",
+                CreateCellAttributes(reference, styleIndex),
+                new XElement(ns + "f", formula.Formula));
         }
 
         private static XElement CreateNumberCell(XNamespace ns, string reference, string value, uint styleIndex)
